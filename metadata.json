@@ -1,0 +1,6 @@
+{
+  "name": "Ponto & Camada",
+  "description": "Loja oficial da Ponto & Camada 3D Lab (@pontoecamada): bonecos 3D personalizados feitos à mão, peças decorativas, cálculo de frete para todo o Brasil, checkout via Mercado Pago e comprovante de pedido.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

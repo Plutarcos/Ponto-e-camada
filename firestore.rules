@@ -1,0 +1,246 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Safety net global: nega tudo por padrão
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedAdminEmail() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'yuridene50@gmail.com';
+    }
+
+    function isAdmin() {
+      return isVerifiedAdminEmail()
+        || (isSignedIn() && request.auth.token.email_verified == true && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isSafeUrlOrEmpty(val) {
+      return val is string
+        && val.size() <= 500
+        && (val == '' || val.matches('^https://.*') || val.matches('^/assets/.*') || val.matches('^/uploads/.*'));
+    }
+
+    function isSafeExternalHttpsOrEmpty(val) {
+      return val is string
+        && val.size() <= 500
+        && (val == '' || val.matches('^https://.*'));
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'title', 'description', 'category', 'price', 'imageUrl',
+          'mercadoPagoUrl', 'isCustomizable', 'productionDays', 'weightGrams',
+          'dimensions', 'featured', 'active', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'description', 'category', 'price', 'imageUrl',
+          'mercadoPagoUrl', 'isCustomizable', 'productionDays', 'weightGrams',
+          'dimensions', 'featured', 'active', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 1500
+        && data.category is string && data.category in ['bonecos', 'decoracao', 'colecionaveis', 'acessorios', 'kits']
+        && data.price is number && data.price > 0 && data.price <= 50000
+        && isSafeUrlOrEmpty(data.imageUrl) && data.imageUrl.size() >= 1
+        && isSafeExternalHttpsOrEmpty(data.mercadoPagoUrl)
+        && data.isCustomizable is bool
+        && data.productionDays is int && data.productionDays >= 1 && data.productionDays <= 60
+        && data.weightGrams is int && data.weightGrams >= 50 && data.weightGrams <= 10000
+        && data.dimensions is string && data.dimensions.size() <= 80
+        && data.featured is bool
+        && data.active is bool
+        && isValidId(data.ownerId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrderItem(item) {
+      return item is map
+        && item.keys().hasAll(['productId', 'title', 'price', 'quantity', 'isCustomizable', 'imageUrl', 'mercadoPagoUrl'])
+        && item.keys().hasOnly(['productId', 'title', 'price', 'quantity', 'isCustomizable', 'imageUrl', 'mercadoPagoUrl'])
+        && isValidId(item.productId)
+        && item.title is string && item.title.size() >= 1 && item.title.size() <= 120
+        && item.price is number && item.price > 0 && item.price <= 50000
+        && item.quantity is int && item.quantity >= 1 && item.quantity <= 50
+        && item.isCustomizable is bool
+        && isSafeUrlOrEmpty(item.imageUrl)
+        && isSafeExternalHttpsOrEmpty(item.mercadoPagoUrl);
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'receiptCode', 'accessKey', 'customerName', 'customerEmail', 'customerPhone',
+          'cep', 'addressStreet', 'addressNumber', 'addressComplement', 'addressDistrict',
+          'addressCity', 'addressState', 'shippingService', 'shippingCost', 'shippingDays',
+          'productionDays', 'subtotal', 'total', 'items', 'mercadoPagoUrl',
+          'hasCustomDoll', 'status', 'customizationSubmitted', 'customizationPhotoUrl',
+          'customizationPhotoUrls', 'customizationDescription', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'receiptCode', 'accessKey', 'customerName', 'customerEmail', 'customerPhone',
+          'cep', 'addressStreet', 'addressNumber', 'addressComplement', 'addressDistrict',
+          'addressCity', 'addressState', 'shippingService', 'shippingCost', 'shippingDays',
+          'productionDays', 'subtotal', 'total', 'items', 'mercadoPagoUrl',
+          'hasCustomDoll', 'status', 'customizationSubmitted', 'customizationPhotoUrl',
+          'customizationPhotoUrls', 'customizationDescription', 'createdAt', 'updatedAt'
+        ])
+        && data.receiptCode is string && data.receiptCode.size() >= 9 && data.receiptCode.size() <= 13 && data.receiptCode.matches('^PC-[A-Z0-9]{6,10}$')
+        && data.accessKey is string && data.accessKey.size() >= 24 && data.accessKey.size() <= 64 && data.accessKey.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 120
+        && data.customerEmail is string && data.customerEmail.size() >= 3 && data.customerEmail.size() <= 160
+        && data.customerPhone is string && data.customerPhone.size() >= 8 && data.customerPhone.size() <= 30
+        && data.cep is string && data.cep.size() == 8 && data.cep.matches('^[0-9]{8}$')
+        && data.addressStreet is string && data.addressStreet.size() >= 1 && data.addressStreet.size() <= 160
+        && data.addressNumber is string && data.addressNumber.size() >= 1 && data.addressNumber.size() <= 30
+        && data.addressComplement is string && data.addressComplement.size() <= 100
+        && data.addressDistrict is string && data.addressDistrict.size() >= 1 && data.addressDistrict.size() <= 100
+        && data.addressCity is string && data.addressCity.size() >= 1 && data.addressCity.size() <= 100
+        && data.addressState is string && data.addressState.size() == 2 && data.addressState.matches('^[A-Z]{2}$')
+        && data.shippingService is string && data.shippingService.size() >= 2 && data.shippingService.size() <= 60
+        && data.shippingCost is number && data.shippingCost >= 0 && data.shippingCost <= 5000
+        && data.shippingDays is int && data.shippingDays >= 0 && data.shippingDays <= 60
+        && data.productionDays is int && data.productionDays >= 1 && data.productionDays <= 60
+        && data.subtotal is number && data.subtotal > 0 && data.subtotal <= 100000
+        && data.total is number && data.total >= data.subtotal && data.total <= data.subtotal + data.shippingCost + 0.05 && data.total <= 105000
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 20 && isValidOrderItem(data.items[0])
+        && isSafeExternalHttpsOrEmpty(data.mercadoPagoUrl)
+        && data.hasCustomDoll is bool
+        && data.status is string && data.status in ['aguardando_pagamento', 'pagamento_confirmado', 'em_confeccao', 'enviado', 'entregue', 'cancelado']
+        && data.customizationSubmitted is bool
+        && isSafeUrlOrEmpty(data.customizationPhotoUrl)
+        && data.customizationPhotoUrls is list && data.customizationPhotoUrls.size() <= 4
+        && (data.customizationPhotoUrls.size() == 0 || isSafeUrlOrEmpty(data.customizationPhotoUrls[0]))
+        && data.customizationDescription is string && data.customizationDescription.size() <= 2000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStoreConfig(data) {
+      return data.keys().hasAll([
+          'storeName', 'instagramHandle', 'whatsappNumber',
+          'defaultProductionDays', 'defaultMercadoPagoUrl', 'originCep',
+          'shippingNotice', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'storeName', 'instagramHandle', 'whatsappNumber',
+          'defaultProductionDays', 'defaultMercadoPagoUrl', 'originCep',
+          'shippingNotice', 'updatedAt'
+        ])
+        && data.storeName is string && data.storeName.size() >= 2 && data.storeName.size() <= 80
+        && data.instagramHandle is string && data.instagramHandle.size() >= 2 && data.instagramHandle.size() <= 60
+        && data.whatsappNumber is string && data.whatsappNumber.size() >= 10 && data.whatsappNumber.size() <= 20 && data.whatsappNumber.matches('^[0-9]+$')
+        && data.defaultProductionDays is int && data.defaultProductionDays >= 1 && data.defaultProductionDays <= 60
+        && isSafeExternalHttpsOrEmpty(data.defaultMercadoPagoUrl)
+        && data.originCep is string && data.originCep.size() == 8 && data.originCep.matches('^[0-9]{8}$')
+        && data.shippingNotice is string && data.shippingNotice.size() <= 300
+        && data.updatedAt is timestamp;
+    }
+
+    match /products/{productId} {
+      allow get: if isValidId(productId) && (existing().active == true || isAdmin());
+      allow list: if existing().active == true || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'description', 'category', 'price', 'imageUrl',
+          'mercadoPagoUrl', 'isCustomizable', 'productionDays', 'weightGrams',
+          'dimensions', 'featured', 'active', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    match /orders/{orderId} {
+      allow get: if isAdmin() && isValidId(orderId);
+      allow list: if isAdmin();
+      allow create: if isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().status == 'aguardando_pagamento'
+        && incoming().customizationSubmitted == false
+        && incoming().customizationPhotoUrl == ''
+        && incoming().customizationPhotoUrls.size() == 0
+        && incoming().customizationDescription == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().receiptCode == existing().receiptCode
+        && incoming().accessKey == existing().accessKey
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'customizationPhotoUrl', 'customizationPhotoUrls',
+            'customizationDescription', 'customizationSubmitted', 'updatedAt'
+          ]))
+          || (
+            existing().hasCustomDoll == true
+            && existing().customizationSubmitted == false
+            && existing().status != 'cancelado'
+            && incoming().accessKey == existing().accessKey
+            && incoming().customizationSubmitted == true
+            && incoming().customizationDescription.size() >= 5
+            && incoming().customizationPhotoUrl.size() >= 1
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'customizationPhotoUrl', 'customizationPhotoUrls',
+              'customizationDescription', 'customizationSubmitted', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    match /store_config/{configId} {
+      allow get: if configId == 'main';
+      allow list: if false;
+      allow create: if isAdmin()
+        && configId == 'main'
+        && isValidStoreConfig(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && configId == 'main'
+        && isValidStoreConfig(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'storeName', 'instagramHandle', 'whatsappNumber',
+          'defaultProductionDays', 'defaultMercadoPagoUrl', 'originCep',
+          'shippingNotice', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && request.auth.uid == uid;
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+  }
+}

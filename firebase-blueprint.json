@@ -1,0 +1,174 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Produto 3D disponível no catálogo Ponto & Camada.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "category": {
+          "type": "string",
+          "enum": ["bonecos", "decoracao", "colecionaveis", "acessorios", "kits"]
+        },
+        "price": { "type": "number" },
+        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "mercadoPagoUrl": { "type": "string", "maxLength": 500 },
+        "isCustomizable": { "type": "boolean" },
+        "productionDays": { "type": "number" },
+        "weightGrams": { "type": "number" },
+        "dimensions": { "type": "string", "maxLength": 80 },
+        "featured": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "description",
+        "category",
+        "price",
+        "imageUrl",
+        "mercadoPagoUrl",
+        "isCustomizable",
+        "productionDays",
+        "weightGrams",
+        "dimensions",
+        "featured",
+        "active",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Pedido realizado na loja com dados de frete, comprovante e personalização pós-compra.",
+      "type": "object",
+      "properties": {
+        "receiptCode": { "type": "string", "minLength": 9, "maxLength": 13, "pattern": "^PC-[A-Z0-9]{6,10}$" },
+        "accessKey": { "type": "string", "minLength": 24, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "customerEmail": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "customerPhone": { "type": "string", "minLength": 8, "maxLength": 30 },
+        "cep": { "type": "string", "minLength": 8, "maxLength": 8, "pattern": "^[0-9]{8}$" },
+        "addressStreet": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "addressNumber": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "addressComplement": { "type": "string", "maxLength": 100 },
+        "addressDistrict": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "addressCity": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "addressState": { "type": "string", "minLength": 2, "maxLength": 2, "pattern": "^[A-Z]{2}$" },
+        "shippingService": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "shippingCost": { "type": "number" },
+        "shippingDays": { "type": "number" },
+        "productionDays": { "type": "number" },
+        "subtotal": { "type": "number" },
+        "total": { "type": "number" },
+        "items": { "type": "array" },
+        "mercadoPagoUrl": { "type": "string", "maxLength": 500 },
+        "hasCustomDoll": { "type": "boolean" },
+        "status": {
+          "type": "string",
+          "enum": [
+            "aguardando_pagamento",
+            "pagamento_confirmado",
+            "em_confeccao",
+            "enviado",
+            "entregue",
+            "cancelado"
+          ]
+        },
+        "customizationSubmitted": { "type": "boolean" },
+        "customizationPhotoUrl": { "type": "string", "maxLength": 500 },
+        "customizationPhotoUrls": { "type": "array" },
+        "customizationDescription": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "receiptCode",
+        "accessKey",
+        "customerName",
+        "customerEmail",
+        "customerPhone",
+        "cep",
+        "addressStreet",
+        "addressNumber",
+        "addressComplement",
+        "addressDistrict",
+        "addressCity",
+        "addressState",
+        "shippingService",
+        "shippingCost",
+        "shippingDays",
+        "productionDays",
+        "subtotal",
+        "total",
+        "items",
+        "mercadoPagoUrl",
+        "hasCustomDoll",
+        "status",
+        "customizationSubmitted",
+        "customizationPhotoUrl",
+        "customizationPhotoUrls",
+        "customizationDescription",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StoreConfig": {
+      "title": "StoreConfig",
+      "description": "Configurações públicas da loja Ponto & Camada.",
+      "type": "object",
+      "properties": {
+        "storeName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "instagramHandle": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "whatsappNumber": { "type": "string", "minLength": 10, "maxLength": 20, "pattern": "^[0-9]+$" },
+        "defaultProductionDays": { "type": "number" },
+        "defaultMercadoPagoUrl": { "type": "string", "maxLength": 500 },
+        "originCep": { "type": "string", "minLength": 8, "maxLength": 8, "pattern": "^[0-9]{8}$" },
+        "shippingNotice": { "type": "string", "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "storeName",
+        "instagramHandle",
+        "whatsappNumber",
+        "defaultProductionDays",
+        "defaultMercadoPagoUrl",
+        "originCep",
+        "shippingNotice",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Registro de administrador autorizado.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Catálogo de produtos 3D (leitura pública somente de itens ativos; escrita restrita a admin)."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Pedidos com PII isolada (criação validada no checkout; leitura e gestão restritas a admin; envio único de personalização com accessKey)."
+    },
+    "/store_config/{configId}": {
+      "schema": { "$ref": "#/entities/StoreConfig" },
+      "description": "Configuração pública da loja (documento 'main')."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Lista interna de administradores."
+    }
+  }
+}
