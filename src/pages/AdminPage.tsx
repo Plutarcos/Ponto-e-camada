@@ -141,12 +141,16 @@ export function AdminPage({
     getAdminAuthStatus()
       .then((res) => {
         if (!active) return;
+        if (!res.available) {
+          onTokenChange('firebase_only');
+          return;
+        }
         setPasswordConfigured(res.configured);
         setAuthSource(res.source);
       })
       .catch(() => {
         if (!active) return;
-        setAuthError('Não foi possível consultar o status de acesso administrativo.');
+        onTokenChange('firebase_only');
       })
       .finally(() => {
         if (active) setAuthStatusLoading(false);
@@ -154,7 +158,7 @@ export function AdminPage({
     return () => {
       active = false;
     };
-  }, []);
+  }, [onTokenChange]);
 
   const isGoogleAdmin = Boolean(
     fbUser && fbUser.emailVerified && fbUser.email === ADMIN_EMAIL,

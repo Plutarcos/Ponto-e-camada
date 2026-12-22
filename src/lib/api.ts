@@ -1,22 +1,12 @@
 import type { ShippingQuoteResponse } from '../types/store';
+import { calculateShippingDirect } from './shipping';
 
 export async function fetchShippingQuote(params: {
   cep: string;
   weightGrams: number;
   productionDays: number;
 }): Promise<ShippingQuoteResponse> {
-  const cleanCep = params.cep.replace(/\D/g, '');
-  const query = new URLSearchParams({
-    cep: cleanCep,
-    weightGrams: String(Math.round(params.weightGrams)),
-    productionDays: String(Math.round(params.productionDays)),
-  });
-  const resp = await fetch(`/api/shipping?${query.toString()}`);
-  const data = (await resp.json()) as ShippingQuoteResponse & { error?: string };
-  if (!resp.ok) {
-    throw new Error(data.error || 'Não foi possível calcular o frete agora.');
-  }
-  return data;
+  return calculateShippingDirect(params);
 }
 
 export async function fileToDataUrl(file: File): Promise<string> {
@@ -78,6 +68,12 @@ export async function uploadImageFile(file: File): Promise<{ id: string; url: st
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ dataUrl }),
   });
+  const contentType = resp.headers.get('content-type') || '';
+  if (resp.status === 404 || !contentType.includes('application/json')) {
+    throw new Error(
+      'O envio direto de imagem não está ativo nesta hospedagem estática. Você pode informar o link da foto (https://...) ou enviar pelo WhatsApp.',
+    );
+  }
   const data = (await resp.json()) as { id?: string; url?: string; error?: string };
   if (!resp.ok || !data.url || !data.id) {
     throw new Error(data.error || 'Não foi possível enviar a imagem.');
@@ -85,10 +81,19 @@ export async function uploadImageFile(file: File): Promise<{ id: string; url: st
   return { id: data.id, url: data.url };
 }
 
-export async function getAdminAuthStatus(): Promise<{ configured: boolean; source: 'env' | 'claimed' | 'unset' }> {
+export async function getAdminAuthStatus(): Promise<{
+  available: boolean;
+  configured: boolean;
+  source: 'env' | 'claimed' | 'unset';
+}> {
   const resp = await fetch('/api/admin/auth/status');
+  const contentType = resp.headers.get('content-type') || '';
+  if (resp.status === 404 || !contentType.includes('application/json')) {
+    return { available: false, configured: false, source: 'unset' };
+  }
   if (!resp.ok) throw new Error('Erro ao verificar status do painel.');
-  return (await resp.json()) as { configured: boolean; source: 'env' | 'claimed' | 'unset' };
+  const data = (await resp.json()) as { configured: boolean; source: 'env' | 'claimed' | 'unset' };
+  return { available: true, ...data };
 }
 
 export async function setupAdminPassword(password: string): Promise<{ token: string; expiresAt: number }> {
